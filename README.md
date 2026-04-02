@@ -1,58 +1,261 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 📬 Notification Center
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Central de notificações multi-tenant construída com Laravel e Apache Kafka.
+Permite enviar notificações por múltiplos canais (Email, Slack, SMS, MS Teams) de forma assíncrona e escalável.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📋 Pré-requisitos
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Docker](https://www.docker.com/) instalado
+- [Docker Compose](https://docs.docker.com/compose/) instalado
+- [Infra](https://github.com/seu-usuario/infra) rodando
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## 🏗️ Arquitetura
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+O projeto segue a **Arquitetura Hexagonal (Ports & Adapters)** com os princípios **SOLID**:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+app/
+├── Domain/                 # Regras de negócio puras (sem dependências externas)
+│   ├── Notification/       # Entidade, Value Objects e Enums
+│   ├── Ports/              # Interfaces (contratos)
+│   └── Webhook/            # Eventos de status de entrega
+│
+├── Application/            # Orquestra os fluxos
+│   ├── DTOs/               # Objetos de transferência de dados
+│   └── UseCases/           # Casos de uso da aplicação
+│
+└── Infrastructure/         # Implementações concretas (adapters)
+    ├── Channels/            # Email, Slack, SMS, MS Teams
+    ├── Factory/             # Factory de canais de notificação
+    ├── Http/Controllers/    # Controllers REST
+    ├── Kafka/               # Producer e Consumer
+    ├── Repository/          # Acesso ao banco de dados
+    └── Webhooks/            # Processors de webhooks por canal
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## 🚀 Como subir
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+# 1. Certifique-se que a infra está rodando
+cd ../infra && docker compose up -d
 
-## Code of Conduct
+# 2. Clone o repositório
+git clone https://github.com/EdsonJunior29/notification-center.git
+cd notification-center
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 3. Copie o arquivo de variáveis de ambiente
+cp .env.example .env
 
-## Security Vulnerabilities
+# 4. Preencha as variáveis no .env
+nano .env
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 5. Suba os containers
+docker compose up -d
 
-## License
+# 6. Rode as migrations
+docker compose exec app php artisan migrate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 📦 Serviços
+
+| Serviço | Descrição | Porta |
+|---|---|---|
+| **app** | Laravel API (PHP-FPM) | — |
+| **nginx** | Servidor web | `8000` |
+| **worker** | Consumer Kafka (24/7) | — |
+
+---
+
+## 🔌 Canais de notificação suportados
+
+| Canal | Envio | Webhook de status |
+|---|---|---|
+| **Email** | ✅ | ✅ (delivered, open) |
+| **Slack** | ✅ | ✅ (delivered) |
+| **SMS** | ✅ | ✅ (delivered, failed) |
+| **MS Teams** | ✅ | ✅ (delivered, read) |
+| **WhatsApp** | 🔜 | ✅ (sent, delivered, read) |
+| **Telegram** | 🔜 | ✅ (delivered) |
+
+---
+
+## 📡 Endpoints da API
+
+### Enviar notificação
+```
+POST /api/v1/notifications
+```
+
+**Body:**
+```json
+{
+    "tenant_id": "salon_001",
+    "channel": "email",
+    "recipient": "cliente@exemplo.com",
+    "message": "Sua consulta está confirmada!",
+    "subject": "Confirmação de consulta",
+    "idempotency_key": "chave-unica-opcional",
+    "source": "salon",
+    "source_id": "agendamento_123",
+    "metadata": {}
+}
+```
+
+**Resposta:**
+```json
+{
+    "id": "uuid-da-notificacao",
+    "status": "pending"
+}
+```
+
+### Webhooks de status
+```
+POST /api/v1/webhooks/{channel}
+GET  /api/v1/webhooks/{channel}/verify
+```
+
+Canais disponíveis: `email`, `slack`, `sms`, `msteams`, `whatsapp`, `telegram`
+
+---
+
+## 📨 Tópicos Kafka
+
+| Tópico | Direção | Descrição |
+|---|---|---|
+| `notifications` | Producer → Consumer | Fila principal de envio |
+| `notifications.status` | Consumer → Outros sistemas | Status de entrega |
+| `notifications.dlq` | Consumer → DLQ | Mensagens que falharam 3x |
+
+---
+
+## 🗃️ Banco de dados
+
+### Tabela `notifications`
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | UUID | Identificador único |
+| `tenant_id` | VARCHAR | Identificador do tenant |
+| `channel` | VARCHAR | Canal de envio |
+| `recipient` | TEXT | Destinatário |
+| `message` | TEXT | Conteúdo da mensagem |
+| `status` | VARCHAR | `pending`, `sent`, `failed` |
+| `idempotency_key` | VARCHAR | Chave para evitar duplicatas |
+| `external_id` | VARCHAR | ID no sistema externo do canal |
+| `attempts` | INT | Número de tentativas |
+| `error_message` | TEXT | Motivo da falha |
+| `metadata` | JSONB | Dados extras em JSON |
+| `created_at` | TIMESTAMPTZ | Data de criação |
+| `sent_at` | TIMESTAMPTZ | Data de envio |
+| `failed_at` | TIMESTAMPTZ | Data de falha |
+| `delivered_at` | TIMESTAMPTZ | Data de entrega ao dispositivo |
+| `read_at` | TIMESTAMPTZ | Data de leitura |
+
+---
+
+## 🧪 Testes
+
+O projeto utiliza [Pest](https://pestphp.com/) para testes.
+
+```bash
+# Roda todos os testes
+docker compose exec app ./vendor/bin/pest
+
+# Roda só os testes de arquitetura
+docker compose exec app ./vendor/bin/pest tests/Arch
+
+# Roda só os testes unitários
+docker compose exec app ./vendor/bin/pest tests/Unit
+
+# Roda com cobertura de código
+docker compose exec app ./vendor/bin/pest --coverage
+```
+
+### Tipos de testes
+
+| Pasta | Tipo | Descrição |
+|---|---|---|
+| `tests/Unit` | Unitário | Testa classes isoladas sem banco ou Kafka |
+| `tests/Integration` | Integração | Testa com banco de dados real |
+| `tests/Feature` | Feature | Testa fluxo HTTP completo |
+| `tests/Arch` | Arquitetura | Valida regras da arquitetura hexagonal |
+
+---
+
+## 🔧 Variáveis de ambiente
+
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `DB_HOST` | Host do PostgreSQL | `postgres` |
+| `DB_DATABASE` | Nome do banco | `notifications_db` |
+| `DB_USERNAME` | Usuário do banco | `notification_user` |
+| `DB_PASSWORD` | Senha do banco | `secret` |
+| `KAFKA_BROKERS` | Endereço do broker | `kafka:9092` |
+| `KAFKA_TOPIC_NOTIFICATIONS` | Tópico principal | `notifications` |
+| `KAFKA_TOPIC_STATUS` | Tópico de status | `notifications.status` |
+| `KAFKA_TOPIC_DLQ` | Tópico DLQ | `notifications.dlq` |
+| `KAFKA_GROUP_NOTIFICATIONS` | Consumer group | `notification-group` |
+| `REDIS_HOST` | Host do Redis | `redis` |
+
+---
+
+## 🛑 Como parar
+
+```bash
+# Para os containers
+docker compose down
+```
+
+---
+
+## 📁 Estrutura de pastas
+
+```
+notification-center/
+├── app/
+│   ├── Application/
+│   │   ├── DTOs/
+│   │   └── UseCases/
+│   ├── Domain/
+│   │   ├── Notification/
+│   │   ├── Ports/
+│   │   └── Webhook/
+│   └── Infrastructure/
+│       ├── Channels/
+│       ├── Factory/
+│       ├── Http/Controllers/
+│       ├── Kafka/
+│       ├── Repository/
+│       └── Webhooks/Processors/
+├── docker/
+│   ├── nginx/
+│   │   └── default.conf
+│   ├── php/
+│   │   └── Dockerfile
+│   └── postgres/
+│       └── init.sql
+├── tests/
+│   ├── Arch/
+│   ├── Feature/
+│   ├── Integration/
+│   └── Unit/
+├── docker-compose.yml
+└── .env.example
+```
+
+---
+
+## 🔗 Dependências
+
+- [infra](https://github.com/seu-usuario/infra) — Infraestrutura compartilhada
+- [mateusjunges/laravel-kafka](https://github.com/mateusjunges/laravel-kafka) — Integração Kafka com Laravel
+- [pestphp/pest](https://pestphp.com/) — Framework de testes
