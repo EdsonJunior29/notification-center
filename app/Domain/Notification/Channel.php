@@ -43,7 +43,7 @@ enum Channel: string
             // ex: se for Channel::Slack, retorna 'Slack'
            self::Email => 'Email',
            self::Slack => 'Slack',
-           self::Sms => 'SMS',
+           self::Sms => 'Sms',
            self::MsTeams => 'Ms Teams',
        };
    }
