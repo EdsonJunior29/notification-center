@@ -7,6 +7,8 @@ use App\Domain\Ports\NotificationChannelPort;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+// Adapter: implementa o port usando webhook do Slack
+// SOLID → S: só sabe enviar para o Slack
 class SlackChannel implements NotificationChannelPort
 {
     public function send(Notification $notification): bool

@@ -7,6 +7,11 @@ use App\Domain\Ports\NotificationChannelPort;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+
+// Adapter: implementa o port usando HTTP genérico para SMS
+// SOLID → S: só sabe enviar SMS
+// Sem dependência de Twilio/Vonage — usa HTTP puro
+// Para trocar de provedor, só muda as configs no .env
 class SmsChannel implements NotificationChannelPort
 {
     public function send(Notification $notification): bool
