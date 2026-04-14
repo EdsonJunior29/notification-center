@@ -6,13 +6,26 @@ use App\Domain\Notification\Channel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * FormRequest: encapsula as regras de validação do endpoint de notificações
+ *
+ * SOLID → S: única responsabilidade — validar os dados da requisição
+ * Tira a validação do Controller — que fica responsável só por orquestrar
+ */
 class SendNotificationRequest extends FormRequest
 {
+    /**
+     * Todos os tenants autenticados podem enviar notificações
+     * A autenticação será tratada pelo Kong Gateway futuramente
+     */
     public function authorize(): bool
     {
         return true;
     }
 
+    /**
+     * Regras de validação dos campos
+     */
     public function rules(): array
     {
         return [
@@ -28,6 +41,9 @@ class SendNotificationRequest extends FormRequest
         ];
     }
 
+    /**
+     * Mensagens de erro customizadas
+     */
     public function messages()
     {
         return [
