@@ -36,8 +36,8 @@ enum Channel: string
      * Eu envio o valor do enum ($this) para o match, e ele compara com cada caso (self::Email, self::Slack, self::MsTeams etc.)
      * e retorna a string correspondente ('Email', 'Slack', 'Ms Teams' etc.) para cada caso.
      */
-   public function label(): string
-   {
+    public function label(): string
+    {
        return match ($this) {
             //$this é o valor atual do enum, ou seja, o canal de notificação que estamos representando.
             // ex: se for Channel::Slack, retorna 'Slack'
@@ -46,5 +46,24 @@ enum Channel: string
            self::Sms => 'Sms',
            self::MsTeams => 'Ms Teams',
        };
-   }
+    }
+
+    /**
+     * Gera dinamicamente a mensagem de validação com os canais disponíveis.
+     *
+     * Usa array_column para estrair os valores do Enum(email, slack, sms, msteams)
+     * e implode para transformar o array em uma string separada por círgula.
+     *
+     * Vantagem: se um novo canal for adicionado no Enum(ex: Whatsapp), a
+     * mensagem de validação é atualizada automaticamente - sem precisar
+     * alterar nunhum outro arquivo.
+     *
+     * Exemplo de retorno:
+     *  "Canal inválido. Use: email, slack, sms, msteams."
+     */
+    public static function validationMessage(): string
+    {
+        $channels = implode(', ', array_column(self::cases(), 'value'));
+        return "Canal inválido. Use: {$channels}.";
+    }
 }
