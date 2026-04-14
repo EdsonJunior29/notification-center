@@ -52,12 +52,12 @@ interface WebhookProcessorPort
     /**
      * Método supportsVerification
      * Indica se o canal precisa de verificação inicial da URL.
-     * Alguns canais, como o Facebook Messenger, exigem uma etapa de verificação para confirmar a propriedade da URL do webhook.
-     *  - Whatsapp - GET com hub.challenge, hub.verify_token e hub.mode
-     *  - Slack - POST com challenge que precisa ser retornado
-     *  - Telegram - Não tem verificação de URL - registro via setWebhook na API do Telegram
+     * Alguns canais fazem um handshake antes de começar a enviar webhooks:
+     * - WhatsApp: GET com hub.challenge que precisa ser retornado
+     * - Slack: POST com challenge que precisa ser retornado
+     * - Telegram: não precisa — registro via setWebhook na API
      */
-    public function supportsVerification(string $channel): bool;
+    public function supportsVerification(): bool;
 
     /**
      * Método verify

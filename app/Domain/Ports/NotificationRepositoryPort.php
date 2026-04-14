@@ -52,7 +52,7 @@ interface NotificationRepositoryPort
     public function updateDeliveryStatus (
         string $notificationId,
         string $status,
-        string $extenalId,
+        string $externalId,
         DateTimeImmutable $occurredAt
     ) : void;
 
