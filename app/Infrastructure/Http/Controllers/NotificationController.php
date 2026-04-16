@@ -1,5 +1,7 @@
 <?php
 
+namespace App\Infrastructure\Http\Controllers;
+
 use App\Application\DTOs\SendNotificationDTO;
 use App\Application\UseCases\SendNotificationUseCase;
 use App\Infrastructure\Http\Requests\SendNotificationRequest;
