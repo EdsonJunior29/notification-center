@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Domain\Ports\NotificationProducerPort;
 use App\Domain\Ports\NotificationRepositoryPort;
+use App\Domain\Ports\StatusProducerPort;
 use App\Infrastructure\Kafka\Producer\NotificationProducer;
+use App\Infrastructure\Kafka\Producer\StatusProducer;
 use App\Infrastructure\Repository\PostgresNotificationRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +42,12 @@ class NotificationServiceProvider extends ServiceProvider
         $this->app->bind(
             NotificationProducerPort::class,
             NotificationProducer::class
+        );
+
+        // Port → Adapter do producer de status
+        $this->app->bind(
+            StatusProducerPort::class,
+            StatusProducer::class
         );
     }
 }

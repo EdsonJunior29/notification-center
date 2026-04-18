@@ -3,8 +3,8 @@
 namespace App\Application\UseCases;
 
 use App\Domain\Ports\NotificationRepositoryPort;
+use App\Domain\Ports\StatusProducerPort;
 use App\Domain\Webhook\DeliveryStatusEvent;
-use App\Infrastructure\Kafka\Producer\StatusProducer;
 
 /**
  * Use Case: processa o retorno de status de entrega vindo dos webhooks
@@ -26,7 +26,7 @@ class ProcessDeliveryStatusUseCase
 {
     public function __construct(
         private readonly NotificationRepositoryPort $repository,
-        private readonly StatusProducer             $statusProducer,
+        private readonly StatusProducerPort         $statusProducer,
     ) {}
 
     /**

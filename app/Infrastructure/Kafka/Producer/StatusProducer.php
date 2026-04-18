@@ -2,6 +2,7 @@
 
 namespace App\Infrastructure\Kafka\Producer;
 
+use App\Domain\Ports\StatusProducerPort;
 use App\Domain\Webhook\DeliveryStatusEvent;
 use Junges\Kafka\Facades\Kafka;
 use Junges\Kafka\Message\Message;
@@ -17,7 +18,7 @@ use Junges\Kafka\Message\Message;
  * Ex: WhatsApp confirma leitura → publica aqui
  *     Salão consome → sabe que promoção foi lida pelo cliente.
  */
-class StatusProducer
+class StatusProducer implements StatusProducerPort
 {
     /**
      * Publica o evento de status de entrega no tópico notifications.status
