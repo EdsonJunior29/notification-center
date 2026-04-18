@@ -28,7 +28,9 @@ RUN apk add --no-cache \
     # git — necessário para o Composer baixar pacotes do GitHub
     git \
     # bash — necessário para rodar scripts dentro do container
-    bash
+    bash \
+    # linux-headers — necessário para compilar o Xdebug no Alpine
+    linux-headers
 
 # ============================================================
 # Instala extensões PHP necessárias
@@ -52,57 +54,54 @@ RUN docker-php-ext-install opcache
 RUN docker-php-ext-install pcntl
 
 # ============================================================
+# Xdebug — apenas em desenvolvimento
+# Permite depurar o código linha a linha no VS Code
+# Porta: 9003 (padrão do Xdebug 3)
+# ============================================================
+RUN pecl install xdebug \
+    && docker-php-ext-enable xdebug
+
+RUN echo "xdebug.mode=debug" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+    && echo "xdebug.start_with_request=yes" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+    && echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+    && echo "xdebug.client_port=9003" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+    && echo "xdebug.log=/var/log/xdebug.log" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
+
+# ============================================================
 # Instala o Composer
-# Usa multi-stage copy para não precisar instalar o Composer manualmente
-# --from=composer:latest = copia o binário da imagem oficial do Composer
 # ============================================================
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # ============================================================
 # Define o diretório de trabalho dentro do container
-# Todos os comandos seguintes serão executados a partir daqui
-# É o mesmo caminho mapeado no volume do docker-compose
 # ============================================================
 WORKDIR /var/www/html
 
 # ============================================================
 # Copia e instala as dependências do Composer
-#
-# Por que copiar só o composer.json e composer.lock primeiro?
-# Docker usa cache por camadas — se o composer.json não mudou,
-# o "composer install" não roda novamente ao rebuildar a imagem.
-# Isso torna o build muito mais rápido no dia a dia.
 # ============================================================
 COPY composer.json composer.lock ./
 
 RUN composer install \
-    # não instala pacotes de desenvolvimento (phpunit, pest, etc.) em produção
     --no-dev \
-    # otimiza o autoloader para produção (mais rápido)
     --optimize-autoloader \
-    # não faz perguntas interativas durante a instalação
     --no-interaction \
-    # não mostra barra de progresso (melhor para logs de CI/CD)
-    --no-progress
+    --no-progress \
+    --no-scripts
 
 # ============================================================
 # Copia o restante do código da aplicação para dentro do container
-#
-# Em desenvolvimento: o volume do docker-compose sobrescreve isso
-# (bind mount: .:/var/www/html), permitindo hot reload sem rebuild.
-#
-# Em produção: remove o volume e o código fica apenas na imagem,
-# garantindo imutabilidade e rastreabilidade das versões.
 # ============================================================
 COPY . .
 
 # ============================================================
 # Ajusta as permissões das pastas que o Laravel precisa escrever
-# storage/: logs, cache, sessões, uploads
-# bootstrap/cache/: cache de configuração e rotas
 # ============================================================
 RUN chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
 # Porta que o PHP-FPM escuta por conexões do Nginx
 EXPOSE 9000
+
+# Porta do Xdebug
+EXPOSE 9003
