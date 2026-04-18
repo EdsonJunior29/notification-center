@@ -12,11 +12,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Auto Commit
+    |--------------------------------------------------------------------------
+    | Confirma automaticamente o offset após consumir a mensagem
+    | true  → Kafka confirma automaticamente (mais simples, menos controle)
+    | false → confirmação manual após processar com sucesso (mais seguro)
+    */
+    'auto_commit' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Tópicos
     |--------------------------------------------------------------------------
-    | notifications       → tópico principal de envio
+    | notifications        → tópico principal de envio
     | notifications.status → status de entrega via webhooks
-    | notifications.dlq   → dead letter queue (falhas após 3 tentativas)
+    | notifications.dlq    → dead letter queue (falhas após 3 tentativas)
     */
     'topics' => [
         'notifications' => env('KAFKA_TOPIC_NOTIFICATIONS', 'notifications'),
@@ -34,4 +44,13 @@ return [
     'groups' => [
         'notifications' => env('KAFKA_GROUP_NOTIFICATIONS', 'notification-group'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Offset Reset
+    |--------------------------------------------------------------------------
+    | earliest → lê desde o início do tópico (ideal para desenvolvimento)
+    | latest   → lê apenas novas mensagens publicadas após o consumer iniciar
+    */
+    'offset_reset' => env('KAFKA_OFFSET_RESET', 'earliest'),
 ];

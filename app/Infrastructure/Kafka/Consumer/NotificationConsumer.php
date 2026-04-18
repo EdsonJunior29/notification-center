@@ -40,11 +40,23 @@ class NotificationConsumer
      */
     public function consume(): void
     {
-        Kafka::createConsumer([config('kafka.topics.notifications')])
-            ->withGroupId(config('kafka.groups.notifications'))
-            ->withBrokers(config('kafka.brokers'))
+        //Log::info('[Kafka] Consumer iniciado', [
+        //    'topic'  => config('kafka.topics.notifications'),
+        //    'group'  => config('kafka.groups.notifications'),
+        //    'broker' => config('kafka.brokers'),
+        //]);
+
+        Kafka::consumer(
+            topics:  [config('kafka.topics.notifications')],
+            groupId: config('kafka.groups.notifications'),
+            brokers: config('kafka.brokers'),
+        )
             ->withAutoCommit()
             ->withHandler(function (ConsumerMessage $message) {
+                //Log::info('[Kafka] Mensagem recebida do tópico', [
+                //    'body' => $message->getBody(),
+                //    'key'  => $message->getKey(),
+                //]);
                 $this->handle($message);
             })
             ->build()
