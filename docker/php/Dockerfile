@@ -23,6 +23,9 @@ RUN apk add --no-cache \
     # Ferramentas necessárias para compilar extensões PHP
     $PHPIZE_DEPS \
     # zip/unzip — necessário para o Composer instalar pacotes
+    #Adicionando o SQLite3 e o sqlite-dev para permitir a instalação da extensão pdo_sqlite
+    sqlite-dev \
+    oniguruma-dev \
     zip \
     unzip \
     # git — necessário para o Composer baixar pacotes do GitHub
@@ -38,7 +41,11 @@ RUN apk add --no-cache \
 
 # pdo_pgsql: extensão para conectar o PHP ao PostgreSQL
 # usada pelo Laravel para acessar o banco de dados
-RUN docker-php-ext-install pdo_pgsql
+# PostgreSQL e SQLite
+RUN docker-php-ext-install \
+    pdo_pgsql \
+    pdo_sqlite \
+    mbstring
 
 # rdkafka: extensão para o PHP se comunicar com o Kafka
 # usada pelo NotificationProducer e NotificationConsumer
@@ -52,20 +59,6 @@ RUN docker-php-ext-install opcache
 # pcntl: permite controle de processos e sinais no PHP
 # necessário para o worker kafka encerrar graciosamente (SIGTERM, SIGINT)
 RUN docker-php-ext-install pcntl
-
-# ============================================================
-# Xdebug — apenas em desenvolvimento
-# Permite depurar o código linha a linha no VS Code
-# Porta: 9003 (padrão do Xdebug 3)
-# ============================================================
-RUN pecl install xdebug \
-    && docker-php-ext-enable xdebug
-
-RUN echo "xdebug.mode=debug" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.start_with_request=yes" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.client_port=9003" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.log=/var/log/xdebug.log" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
 
 # ============================================================
 # Instala o Composer
@@ -102,6 +95,3 @@ RUN chown -R www-data:www-data storage bootstrap/cache \
 
 # Porta que o PHP-FPM escuta por conexões do Nginx
 EXPOSE 9000
-
-# Porta do Xdebug
-EXPOSE 9003
